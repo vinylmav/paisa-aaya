@@ -147,3 +147,29 @@ hey remember to do commit by commit so that i will look i worked on it feature b
 ```text
 sarvam already has calling agents built, so what are we looking for exactly?
 ```
+
+### 13 · 2026-11-30 08:31:37 UTC
+
+```text
+i didnt merge the first brannch into main yet. wt do i do?
+```
+
+### 14 · 2026-11-30 08:38:51 UTC
+
+```text
+ok so the base version is established. now what i have to do, what do i test, how do i test. 
+explain me the features of the current web app. what we have to develop, whats pending. and what are the limitations. :P didnt study what you did fully. explain me
+```
+
+### 15 · 2026-11-30 09:06:34 UTC
+
+```text
+> Call me when it comes." It registers a callback. When the payment is marked credited, the phone rings:
+> by default, a full-screen incoming-call screen in the browser;
+> with the Sarvam agent configured, your real phone rings.
+
+1. so we keep checking when money arrives for that customer?
+2. villagers have only keypad phones, so its better if have this agent setup behind a call also. the web interface should also be there and there should be an option in the interface to switch to call mode, the browser should initiate a call. 
+
+Before it states the payment details, should Paisa Aaya confirm it's speaking to the right person?
+```
