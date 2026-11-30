@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { loadContent } from './content.js';
 import { createStore } from './store.js';
 import { classify, sarvamEnabled, synthesize, transcribe } from './sarvam.js';
-import { maskedCallTo, placeCall, twilioEnabled } from './twilio.js';
-import { LANGS, renderKey } from '../shared/render.js';
+import { callProvider, maskedCallTo, placeCallback } from './calls.js';
+import { agentCallback, agentStatus } from './agentTool.js';
+import { LANGS, paymentVars, renderKey } from '../shared/render.js';
 
 try {
   process.loadEnvFile();
@@ -28,8 +29,8 @@ app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.get('/api/config', (_req, res) =>
   res.json({
     sarvam: sarvamEnabled(),
-    twilio: twilioEnabled(),
-    callTo: twilioEnabled() ? maskedCallTo() : null,
+    call: callProvider(),
+    callTo: callProvider() ? maskedCallTo() : null,
     sampleData: true,
     demo: store.demo(),
   }),
@@ -80,11 +81,13 @@ app.post('/api/demo/credit/:id', async (req, res) => {
   const result = store.markCredited(req.params.id);
   if (!result) return res.status(404).json({ error: 'unknown beneficiary' });
   const calls = [];
-  if (twilioEnabled()) {
+  if (callProvider()) {
     for (const cb of result.callbacks) {
-      const text = renderKey('callback_call', result.beneficiary, cb.lang, loadContent(cb.lang).answers);
+      const { answers } = loadContent(cb.lang);
+      const text = renderKey('callback_call', result.beneficiary, cb.lang, answers);
+      const vars = paymentVars(result.beneficiary, cb.lang, answers);
       try {
-        calls.push({ callbackId: cb.id, ...(await placeCall(text, cb.lang)) });
+        calls.push({ callbackId: cb.id, ...(await placeCallback({ text, lang: cb.lang, vars })) });
         cb.status = 'called';
       } catch (err) {
         console.error(err.message);
@@ -94,6 +97,19 @@ app.post('/api/demo/credit/:id', async (req, res) => {
   }
   res.json({ beneficiary: result.beneficiary, callbacks: result.callbacks, calls });
 });
+
+// Tools for a Sarvam inbound agent (the phone line). Optional AGENT_TOOL_TOKEN guards them
+// once the server is exposed publicly.
+const agentAuth = (req, res, next) => {
+  const token = process.env.AGENT_TOOL_TOKEN?.trim();
+  if (token && req.get('authorization') !== `Bearer ${token}`) return res.status(401).json({ error: 'unauthorized' });
+  next();
+};
+const agentArgs = (req) => ({ ...req.query, ...(req.body ?? {}) });
+const answersFor = (l) => loadContent(l).answers;
+
+app.all('/api/agent/status', agentAuth, (req, res) => res.json(agentStatus(store, answersFor, agentArgs(req))));
+app.post('/api/agent/callback', agentAuth, (req, res) => res.json(agentCallback(store, answersFor, agentArgs(req))));
 
 app.post('/api/demo/reset', (_req, res) => {
   store.reset();
@@ -117,5 +133,6 @@ app.use((err, _req, res, _next) => {
 app.listen(PORT, () => {
   console.log(`Paisa Aaya on http://localhost:${PORT}`);
   console.log(`  voice: ${sarvamEnabled() ? 'Sarvam (SARVAM_API_KEY set)' : 'browser (no SARVAM_API_KEY)'}`);
-  console.log(`  real callback call: ${twilioEnabled() ? `Twilio → ${maskedCallTo()}` : 'off (in-app call screen)'}`);
+  const via = { sarvam: 'Sarvam calling agent', twilio: 'Twilio' }[callProvider()];
+  console.log(`  real callback call: ${via ? `${via} → ${maskedCallTo()}` : 'off (in-app call screen)'}`);
 });
