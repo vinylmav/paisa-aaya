@@ -85,6 +85,7 @@ app.post('/api/demo/credit/:id', async (req, res) => {
       const text = renderKey('callback_call', result.beneficiary, cb.lang, loadContent(cb.lang).answers);
       try {
         calls.push({ callbackId: cb.id, ...(await placeCall(text, cb.lang)) });
+        cb.status = 'called';
       } catch (err) {
         console.error(err.message);
         calls.push({ callbackId: cb.id, error: err.message });
