@@ -1,6 +1,6 @@
 // Phrase-based intent matching. Phrase lists live in data/phrases.<lang>.json.
 
-export const INTENTS = ['call_me', 'repeat', 'why_stuck', 'check_payment'];
+export const INTENTS = ['call_me', 'repeat', 'why_stuck', 'check_payment', 'yes', 'no'];
 const THRESHOLD = 0.6;
 
 export function normalize(text) {

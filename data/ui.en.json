@@ -25,5 +25,14 @@
   "incoming_call": "Paisa Aaya is calling",
   "answer": "Answer",
   "decline": "Decline",
-  "callback_waiting": "You'll get a call when it comes"
+  "callback_waiting": "You'll get a call when it comes",
+  "yes_me": "Yes, it's me",
+  "not_me": "No",
+  "app_mode": "App",
+  "call_mode": "Call",
+  "call_dial": "Call Paisa Aaya",
+  "calling_from": "Calling from",
+  "call_real": "Ring a real phone",
+  "call_end": "End",
+  "call_hint": "Just like a keypad phone: listen, then press number keys."
 }

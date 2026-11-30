@@ -25,5 +25,14 @@
   "incoming_call": "पैसा आया का फ़ोन",
   "answer": "उठाएँ",
   "decline": "काटें",
-  "callback_waiting": "पैसा आते ही फ़ोन आएगा"
+  "callback_waiting": "पैसा आते ही फ़ोन आएगा",
+  "yes_me": "हाँ, मैं ही हूँ",
+  "not_me": "नहीं",
+  "app_mode": "ऐप",
+  "call_mode": "कॉल",
+  "call_dial": "पैसा आया को कॉल करें",
+  "calling_from": "किस नंबर से",
+  "call_real": "मेरे फ़ोन पर कॉल करें",
+  "call_end": "काटें",
+  "call_hint": "साधारण फ़ोन की तरह: सुनिए और नंबर दबाइए।"
 }

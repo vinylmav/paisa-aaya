@@ -46,9 +46,11 @@ Common traits: they speak a regional language comfortably, they may not read wel
 3. **Shared family phone.** If one number covers several people, it asks "Is this for Murugan or Lakshmi?"
 4. **Spoken answer plus a picture answer.** A big ₹ amount, a green tick, amber clock or red cross, and a picture of the next step (🪪 Aadhaar + 📘 passbook → 🏦 bank).
 5. **Failure explained.** Each rejection reason maps to one plain-language cause and one action.
-6. **"Call me when it comes."** It registers a callback. When the payment is credited, the phone rings and speaks the good news (a real call from a Sarvam calling agent if configured, otherwise an in-app incoming call screen).
-7. **Works without a microphone.** Tap buttons for each question, a number keypad, and a Play demo mode. Answers are still spoken.
-8. **Hidden demo panel** (tap the logo 5 times). Lists sample people, "mark credited" to fire a callback, and resets data.
+6. **"Call me when it comes."** It registers a callback, and a watcher keeps checking the payment record. When the payment is credited, the phone rings (a real call from a Sarvam calling agent if configured, otherwise an in-app incoming call screen). The call first asks for the person, then gives the good news.
+7. **Call mode, for keypad phones.** The same helpline as a phone call: caller ID identifies the person, and everything is voice and number keys (1/2/3 language, 1/2 "is it you?", 1/2/9 menu). It runs in the browser with no keys, or rings a real phone through a Sarvam agent.
+8. **Right-person check.** Before any amount or reason is spoken, Paisa Aaya asks "Am I speaking with Selvi?" and only continues on yes.
+9. **Works without a microphone.** Tap buttons for each question, a number keypad, and a Play demo mode. Answers are still spoken.
+10. **Hidden demo panel** (tap the logo 5 times). Lists sample people, "mark credited" to fire a callback, and resets data.
 
 **Conversation design: 70% natural, 30% guided**
 
@@ -64,8 +66,8 @@ Common traits: they speak a regional language comfortably, they may not read wel
 | Speech-to-text | Sarvam Saaras (optional key) → browser Web Speech API fallback | Sarvam is built for Indian languages and accents; Web Speech keeps it keyless | Sarvam on the phone line |
 | Text-to-speech | Sarvam Bulbul (optional key) → browser speechSynthesis fallback | Sarvam sounds natural in Tamil and Hindi; fallback keeps it keyless | Sarvam |
 | Understanding | Phrase lists in data files; Sarvam LLM only when no phrase matches (intent only, never facts) | Keyless and predictable, smarter with a key | Same |
-| Phone callback | Sarvam Voice Agents instant outbound call (optional), opening with our data-built sentence; Twilio as a fallback | Sarvam already runs calling agents on Indian numbers in Tamil and Hindi; we only supply the facts and the moment to call | Same, plus outbound campaigns for batches |
-| Phone line | Sarvam inbound agent + our `/api/agent/*` tools (optional, needs a public URL) | Caller ID identifies the person; the agent reads our answer verbatim | Same, on real data |
+| Phone callback | Server watcher + Sarvam Voice Agents instant outbound call (optional), opening with a right-person check | Sarvam already runs calling agents on Indian numbers in Tamil and Hindi; we only supply the facts and the moment to call | Same, plus outbound campaigns for batches |
+| Phone line | Call mode in the browser (keyless), Sarvam outbound "ring my phone", and a Sarvam inbound agent + our `/api/agent/*` tools (needs a public URL) | Caller ID identifies the person; the agent reads our answer verbatim after they confirm | Same, on real data |
 | Data | JSON sample records, in-memory | No database needed for a demo | Postgres + official data feed |
 | Packaging | Single Docker image, `docker compose up --build` | Hackathon rule | Same image |
 
@@ -113,7 +115,7 @@ Many beneficiaries can share one mobile number (a family phone).
 
 *Real launch (this needs design work):*
 
-- **Who may hear a payment?** Saying a mobile number aloud is not authentication. On the phone line, use **caller ID** (only the registered phone gets details). On the web, use an **OTP to the registered mobile**. Mask account numbers to their last 4 digits, as the demo already does.
+- **Who may hear a payment?** Saying a mobile number aloud is not authentication. The demo already asks "Am I speaking with Selvi?" before any details, on the web and on every call. That stops wrong numbers and family mix-ups, but anyone holding the phone can say yes. For launch: on the phone line, **caller ID** (only the registered phone gets details) plus a second factor people can manage without reading, such as a **4-digit PIN** set at the panchayat or their **year of birth**. On the web, an **OTP to the registered mobile**. Mask account numbers to their last 4 digits, as the demo already does.
 - **DPDP Act 2023.** Collect the minimum, with purpose-limited consent for callbacks, and delete callback requests once fulfilled.
 - **No amounts in SMS previews**, and rate-limit lookups to stop enumeration of numbers.
 - **Audit log** of lookups for the data-sharing partner.
@@ -145,7 +147,7 @@ Many beneficiaries can share one mobile number (a family phone).
 The hackathon build is a single stateless container plus in-memory data, which is deliberately simple. Pay days are spiky (many people ask on the same day a batch is released), so a production version needs:
 
 - **Caching.** Status changes at most a few times a day per payment, so cache aggressively.
-- **Queued callbacks.** A job queue with retries, plus spreading calls over time to respect telephony rate limits.
+- **Queued callbacks.** The demo's watcher checks waiting requests every 2 seconds against in-memory data. In production it reads the official status feed every few minutes (payment status changes a few times a day), with a job queue, retries, and calls spread over time to respect telephony rate limits.
 - **Stateless API** behind a load balancer, with Postgres for beneficiaries, callbacks and the audit log.
 - **TTS caching.** Most answers share phrasing, so cache synthesized audio per (template, values).
 

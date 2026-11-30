@@ -40,16 +40,16 @@ export function createStore() {
     return cb;
   }
 
-  // Demo-only stand-in for "the government feed says it was credited".
+  // Demo-only stand-in for "the government feed says it was credited". The watcher
+  // notices on its next check and places any waiting callback.
   function markCredited(beneficiaryId) {
     const b = byId(beneficiaryId);
     if (!b) return null;
     const p = b.payments[0];
     p.status = 'credited';
     p.creditedOn = new Date().toISOString().slice(0, 10);
-    const due = callbacks.filter((c) => c.beneficiaryId === beneficiaryId && c.status === 'waiting');
-    for (const c of due) c.status = 'ringing';
-    return { beneficiary: b, callbacks: due };
+    const waiting = callbacks.filter((c) => c.beneficiaryId === beneficiaryId && c.status === 'waiting').length;
+    return { beneficiary: b, waiting };
   }
 
   return {

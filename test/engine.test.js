@@ -6,6 +6,7 @@ import { initialState, respond } from '../shared/engine.js';
 import { renderStatus } from '../shared/render.js';
 import { loadContent } from '../server/content.js';
 import { createStore } from '../server/store.js';
+import { checkCallbacks } from '../server/watcher.js';
 
 const content = Object.fromEntries(['ta', 'hi', 'en'].map((l) => [l, loadContent(l)]));
 
@@ -55,16 +56,37 @@ function harness(lang) {
   return { store, callbacks, ctx };
 }
 
-test('failed payment in Tamil: asks for ID, then explains reason and one step', async () => {
+test('failed payment in Tamil: asks for ID, confirms the person, then explains reason and one step', async () => {
   const { ctx } = harness('ta');
   let r = await respond(initialState(), { text: 'என் பணம் வந்ததா?' }, ctx);
   assert.equal(r.reply.key, 'ask_id');
   r = await respond(r.state, { text: '98765 00002' }, ctx);
+  assert.equal(r.reply.key, 'confirm_person');
+  assert.match(r.reply.text, /0 0 0 2/, 'reads back the number it heard');
+  assert.match(r.reply.text, /செல்வி அவர்களிடம் பேசுகிறேனா/);
+  assert.doesNotMatch(r.reply.text, /1,960/, 'no payment details before confirmation');
+  r = await respond(r.state, { text: 'ஆமா' }, ctx);
   assert.equal(r.reply.key, 'rejected_aadhaar');
-  assert.match(r.reply.text, /செல்வி/);
   assert.match(r.reply.text, /1,960/);
   assert.match(r.reply.text, /ஆதார் அட்டையும் பாஸ்புக்கும்/);
-  assert.match(r.reply.text, /0 0 0 2/, 'reads back the number it heard');
+});
+
+test('saying no at the identity check shares nothing and asks for their own number', async () => {
+  const { ctx } = harness('hi');
+  let r = await respond(initialState(), { text: 'पैसा आया क्या 9876500005' }, ctx);
+  assert.equal(r.reply.key, 'confirm_person');
+  const again = await respond(r.state, { text: 'फिर से बताओ' }, ctx);
+  assert.equal(again.reply.key, 'confirm_person', 'anything but yes/no repeats the question');
+  r = await respond(r.state, { text: 'नहीं' }, ctx);
+  assert.equal(r.reply.key, 'confirm_no');
+  assert.equal(r.state.awaiting, 'id');
+  assert.equal(r.state.person, null);
+});
+
+test('yes/no words mean nothing outside the identity check', async () => {
+  const { ctx } = harness('en');
+  const r = await respond(initialState(), { text: 'yes' }, ctx);
+  assert.equal(r.reply.key, 'didnt_understand');
 });
 
 test('shared phone asks who, then answers for the chosen person', async () => {
@@ -77,18 +99,42 @@ test('shared phone asks who, then answers for the chosen person', async () => {
   assert.match(r.reply.text, /widow pension/);
 });
 
-test('call me when it comes registers a callback; demo credit makes it ring', async () => {
+test('call me when it comes registers a callback; the watcher rings once money arrives', async () => {
   const { ctx, callbacks, store } = harness('hi');
   let r = await respond(initialState(), { text: 'पैसा आया क्या 9876500003' }, ctx);
+  r = await respond(r.state, { text: 'हाँ' }, ctx);
   assert.equal(r.reply.key, 'processing');
   r = await respond(r.state, { text: 'आए तो फोन करना' }, ctx);
   assert.equal(r.reply.key, 'callback_set');
   assert.deepEqual(callbacks, ['b4']);
 
-  store.addCallback('b4', 'hi');
+  const cb = store.addCallback('b4', 'hi');
+  const noPhone = async () => null;
+  assert.equal((await checkCallbacks(store, noPhone)).length, 0, 'nothing to do until it is credited');
+  assert.equal(cb.status, 'waiting');
+
   const credited = store.markCredited('b4');
-  assert.equal(credited.callbacks[0].status, 'ringing');
+  assert.equal(credited.waiting, 1);
+  assert.equal(cb.status, 'waiting', 'crediting only changes the record');
+  await checkCallbacks(store, noPhone);
+  assert.equal(cb.status, 'ringing', 'no phone provider: ring in the app');
   assert.match(renderStatus(credited.beneficiary, 'hi', content.hi.answers), /3,360 रुपये आ गए/);
+});
+
+test('watcher places a real call when a provider is set, and falls back to the app if it fails', async () => {
+  const store = createStore();
+  const ok = store.addCallback('b4', 'ta');
+  const bad = store.addCallback('b8', 'en');
+  store.markCredited('b4');
+  store.markCredited('b8');
+  await checkCallbacks(store, async (person) => {
+    if (person.id === 'b8') throw new Error('network down');
+    return { via: 'sarvam', to: '+91••••0000', id: 'attempt-1' };
+  });
+  assert.equal(ok.status, 'called');
+  assert.equal(ok.id, 'attempt-1');
+  assert.equal(bad.status, 'ringing');
+  assert.equal(bad.error, 'network down');
 });
 
 test('repeat replays the last answer; gibberish gets guided help', async () => {
@@ -96,6 +142,7 @@ test('repeat replays the last answer; gibberish gets guided help', async () => {
   let r = await respond(initialState(), { text: 'blah' }, ctx);
   assert.equal(r.reply.key, 'didnt_understand');
   r = await respond(r.state, { digits: '9876500004' }, ctx);
+  r = await respond(r.state, { intent: 'yes' }, ctx);
   assert.equal(r.reply.key, 'credited');
   const again = await respond(r.state, { intent: 'repeat' }, ctx);
   assert.equal(again.reply.text, r.reply.text);

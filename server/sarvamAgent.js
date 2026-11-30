@@ -1,5 +1,5 @@
-// Real "call me when it comes" call through Sarvam Voice Agents (instant outbound API).
-// The agent's first line is our own rendered answer, so amounts and dates come from data, not the LLM.
+// Real phone calls through Sarvam Voice Agents (instant outbound API). The opening line and
+// every fact come from our data, so the agent never invents amounts or dates.
 
 const LANG_NAME = { ta: 'Tamil', hi: 'Hindi', en: 'English' };
 
@@ -16,7 +16,9 @@ const env = () => ({
 
 export const sarvamAgentEnabled = () => Object.values(env()).every(Boolean);
 
-export function buildOutboundBody({ text, lang, vars }) {
+// `opening` is the agent's first line (an identity check); `vars.message` holds the details
+// the agent may read out only after the person confirms.
+export function buildOutboundBody({ opening, lang, vars }) {
   const e = env();
   const language = LANG_NAME[lang] ?? 'English';
   return {
@@ -24,20 +26,20 @@ export function buildOutboundBody({ text, lang, vars }) {
       app_id: e.appId,
       app_version: Number(e.appVersion),
       connection_config: { connection_id: e.connectionId, agent_phone_number: e.agentPhone },
-      agent_variables: { ...vars, message: text, language },
-      app_overrides: { initial_bot_message: text, initial_language_name: language },
+      agent_variables: { ...vars, language },
+      app_overrides: { initial_bot_message: opening, initial_language_name: language },
     },
     user_config: { user_phone_number: e.to },
   };
 }
 
-export async function placeAgentCall({ text, lang, vars }) {
+export async function placeAgentCall(call) {
   const { key, org, workspace } = env();
   const url = `https://apps.sarvam.ai/api/outbounds/v1/orgs/${encodeURIComponent(org)}/workspaces/${encodeURIComponent(workspace)}/outbounds`;
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'x-api-key': key, 'content-type': 'application/json' },
-    body: JSON.stringify(buildOutboundBody({ text, lang, vars })),
+    body: JSON.stringify(buildOutboundBody(call)),
     signal: AbortSignal.timeout(15000),
   });
   const json = await res.json().catch(() => ({}));
