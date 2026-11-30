@@ -1,0 +1,106 @@
+{
+  "_note": "SAMPLE DATA. Every person, number and payment here is fictional. Statuses follow the stages real government payment tracking uses, but nothing comes from a real government system.",
+  "demo": {
+    "ta": "9876500002",
+    "hi": "9876500005",
+    "en": "9876500002"
+  },
+  "beneficiaries": [
+    {
+      "id": "b1",
+      "mobile": "9876500001",
+      "name": { "en": "Murugan", "ta": "முருகன்", "hi": "मुरुगन" },
+      "scheme": "nrega",
+      "schemeId": "TN-03-007-012-001/245",
+      "bank": { "en": "Indian Bank", "ta": "இந்தியன் வங்கி", "hi": "इंडियन बैंक" },
+      "last4": "4521",
+      "payments": [
+        { "id": "p1", "status": "credited", "amount": 2940, "from": "2026-11-03", "to": "2026-11-16", "creditedOn": "2026-11-25" }
+      ]
+    },
+    {
+      "id": "b2",
+      "mobile": "9876500001",
+      "name": { "en": "Lakshmi", "ta": "லட்சுமி", "hi": "लक्ष्मी" },
+      "scheme": "pension_widow",
+      "schemeId": "TN-WP-2019-118734",
+      "bank": { "en": "Tamil Nadu Grama Bank", "ta": "தமிழ்நாடு கிராம வங்கி", "hi": "तमिलनाडु ग्राम बैंक" },
+      "last4": "0917",
+      "payments": [
+        { "id": "p2", "status": "processing", "amount": 1200, "from": "2026-11-01", "to": "2026-11-30" }
+      ]
+    },
+    {
+      "id": "b3",
+      "mobile": "9876500002",
+      "name": { "en": "Selvi", "ta": "செல்வி", "hi": "सेल्वी" },
+      "scheme": "nrega",
+      "schemeId": "TN-03-007-014-002/118",
+      "bank": { "en": "Canara Bank", "ta": "கனரா வங்கி", "hi": "केनरा बैंक" },
+      "last4": "7730",
+      "payments": [
+        { "id": "p3", "status": "rejected_aadhaar", "amount": 1960, "from": "2026-11-03", "to": "2026-11-09" }
+      ]
+    },
+    {
+      "id": "b4",
+      "mobile": "9876500003",
+      "name": { "en": "Kavitha", "ta": "கவிதா", "hi": "कविता" },
+      "scheme": "nrega",
+      "schemeId": "TN-11-002-005-004/061",
+      "bank": { "en": "State Bank of India", "ta": "ஸ்டேட் பேங்க் ஆஃப் இந்தியா", "hi": "भारतीय स्टेट बैंक" },
+      "last4": "2208",
+      "payments": [
+        { "id": "p4", "status": "processing", "amount": 3360, "from": "2026-11-10", "to": "2026-11-23" }
+      ]
+    },
+    {
+      "id": "b5",
+      "mobile": "9876500004",
+      "name": { "en": "Ramesh Yadav", "ta": "ரமேஷ் யாதவ்", "hi": "रमेश यादव" },
+      "scheme": "pmkisan",
+      "schemeId": "UP-PMK-2021-5530917",
+      "bank": { "en": "Bank of Baroda", "ta": "பேங்க் ஆஃப் பரோடா", "hi": "बैंक ऑफ़ बड़ौदा" },
+      "last4": "6604",
+      "payments": [
+        { "id": "p5", "status": "credited", "amount": 2000, "from": "2026-08-01", "to": "2026-11-30", "creditedOn": "2026-11-19" }
+      ]
+    },
+    {
+      "id": "b6",
+      "mobile": "9876500005",
+      "name": { "en": "Sunita Devi", "ta": "சுனிதா தேவி", "hi": "सुनीता देवी" },
+      "scheme": "pension_old_age",
+      "schemeId": "BR-OAP-2017-0042291",
+      "bank": { "en": "Punjab National Bank", "ta": "பஞ்சாப் நேஷனல் வங்கி", "hi": "पंजाब नेशनल बैंक" },
+      "last4": "3185",
+      "payments": [
+        { "id": "p6", "status": "rejected_account_frozen", "amount": 400, "from": "2026-11-01", "to": "2026-11-30" }
+      ]
+    },
+    {
+      "id": "b7",
+      "mobile": "9876500006",
+      "name": { "en": "Anthony Raj", "ta": "அந்தோணி ராஜ்", "hi": "एंथनी राज" },
+      "scheme": "nrega",
+      "schemeId": "TN-07-004-009-003/322",
+      "bank": { "en": "Indian Overseas Bank", "ta": "இந்தியன் ஓவர்சீஸ் வங்கி", "hi": "इंडियन ओवरसीज़ बैंक" },
+      "last4": "5512",
+      "payments": [
+        { "id": "p7", "status": "rejected_account_closed", "amount": 2520, "from": "2026-10-27", "to": "2026-11-09" }
+      ]
+    },
+    {
+      "id": "b8",
+      "mobile": "9876500007",
+      "name": { "en": "Pooja Kumari", "ta": "பூஜா குமாரி", "hi": "पूजा कुमारी" },
+      "scheme": "nrega",
+      "schemeId": "BR-14-006-001-008/077",
+      "bank": { "en": "Dakshin Bihar Gramin Bank", "ta": "தக்ஷிண் பீகார் கிராமின் வங்கி", "hi": "दक्षिण बिहार ग्रामीण बैंक" },
+      "last4": "8841",
+      "payments": [
+        { "id": "p8", "status": "pending_approval", "amount": 1785, "from": "2026-11-17", "to": "2026-11-23" }
+      ]
+    }
+  ]
+}

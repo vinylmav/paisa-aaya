@@ -1,0 +1,42 @@
+{
+  "check_payment": [
+    "has my money come",
+    "did my money come",
+    "has the money come",
+    "did i get my money",
+    "did i get paid",
+    "has my wage come",
+    "has my pension come",
+    "kisan instalment",
+    "check my payment",
+    "payment status",
+    "is my money there",
+    "paisa aaya"
+  ],
+  "why_stuck": [
+    "why has it not come",
+    "why not come",
+    "why is it stuck",
+    "why did it fail",
+    "not come yet",
+    "what is the problem",
+    "where is my money",
+    "payment failed"
+  ],
+  "call_me": [
+    "call me when it comes",
+    "call me",
+    "tell me when it comes",
+    "let me know when it comes",
+    "remind me",
+    "notify me",
+    "phone me"
+  ],
+  "repeat": [
+    "say again",
+    "say that again",
+    "repeat",
+    "one more time",
+    "pardon"
+  ]
+}
