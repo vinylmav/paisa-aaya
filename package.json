@@ -1,6 +1,6 @@
 {
   "name": "paisa-aaya",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Voice helpline that tells people whether their government payment (MGNREGA wages, pensions, PM-KISAN) has reached their bank, in Tamil, Hindi or English.",
   "type": "module",
@@ -12,9 +12,12 @@
     "dev:api": "node --watch server/index.js",
     "build": "vite build",
     "start": "node server/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build:audio": "node scripts/build-demo-audio.mjs",
+    "check:e2e": "node scripts/judge-check.mjs"
   },
   "dependencies": {
+    "compression": "^1.8.2",
     "express": "^5.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

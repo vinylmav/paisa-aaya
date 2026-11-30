@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { LANGS } from '../shared/render.js';
 
 export const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data');
+export const STATE_FILE = path.join(DATA_DIR, '.state.json');
 
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
 

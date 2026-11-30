@@ -8,17 +8,29 @@ const key = () => process.env.SARVAM_API_KEY?.trim();
 
 export const sarvamEnabled = () => Boolean(key());
 
+const fail = (message, code) => Object.assign(new Error(message), { status: 502, code });
+
 async function call(path, init, timeoutMs) {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { 'api-subscription-key': key(), ...init.headers },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
+  let res;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      ...init,
+      headers: { 'api-subscription-key': key(), ...init.headers },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    const timedOut = err.name === 'TimeoutError' || err.name === 'AbortError';
+    throw fail(timedOut ? `Sarvam ${path} timed out` : `Sarvam ${path} unreachable: ${err.message}`, 'upstream_unreachable');
+  }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw Object.assign(new Error(`Sarvam ${path} ${res.status}: ${body.slice(0, 200)}`), { status: 502 });
+    throw fail(`Sarvam ${path} ${res.status}: ${body.slice(0, 200)}`, 'upstream_error');
   }
-  return res.json();
+  try {
+    return await res.json();
+  } catch {
+    throw fail(`Sarvam ${path} returned a body that is not JSON`, 'upstream_bad_body');
+  }
 }
 
 export async function synthesize(text, lang) {
@@ -34,7 +46,9 @@ export async function synthesize(text, lang) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   }, 15000);
-  return Buffer.from(json.audios[0], 'base64');
+  const first = json?.audios?.[0];
+  if (!first) throw fail('Sarvam text-to-speech returned no audio', 'tts_empty');
+  return Buffer.from(first, 'base64');
 }
 
 export async function transcribe(audio, mimeType, lang) {
@@ -44,7 +58,8 @@ export async function transcribe(audio, mimeType, lang) {
   form.append('model', process.env.SARVAM_STT_MODEL || 'saaras:v4');
   form.append('language_code', LANGS.includes(lang) ? LOCALES[lang] : 'unknown');
   const json = await call('/speech-to-text', { method: 'POST', body: form }, 20000);
-  return { transcript: json.transcript ?? '', languageCode: json.language_code ?? null };
+  if (typeof json?.transcript !== 'string') throw fail('Sarvam speech-to-text returned no transcript', 'stt_empty');
+  return { transcript: json.transcript, languageCode: json.language_code ?? null };
 }
 
 // Only used when phrase matching found nothing. It may pick an intent or read out
@@ -71,7 +86,12 @@ export async function classify(text, lang) {
       ],
     }),
   }, 8000);
-  const parsed = JSON.parse(json.choices?.[0]?.message?.content ?? '{}');
+  let parsed = {};
+  try {
+    parsed = JSON.parse(json?.choices?.[0]?.message?.content ?? '{}');
+  } catch {
+    parsed = {};
+  }
   return {
     intent: INTENTS.includes(parsed.intent) ? parsed.intent : null,
     digits: String(parsed.digits ?? '').replace(/\D/g, ''),
