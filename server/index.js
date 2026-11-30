@@ -90,7 +90,12 @@ app.post('/api/call/start', async (req, res) => {
   const lang = langOf(req.body?.lang);
   const matches = store.lookup(req.body?.from);
   if (!matches.length) return res.status(404).json({ error: 'not_registered' });
-  const call = helplineCall(matches, lang, loadContent(lang).answers);
+  const person = matches.length === 1 ? matches[0] : matches.find((m) => m.id === req.body?.person);
+  if (!person) {
+    // Shared phone: the caller picks who first, so the agent only ever gets one person's details.
+    return res.status(409).json({ error: 'choose_person', choices: matches.map((m) => ({ id: m.id, name: m.name[lang] ?? m.name.en })) });
+  }
+  const call = helplineCall(person, lang, loadContent(lang).answers);
   res.json({ ...(await placeCall(call)), name: call.vars.name });
 });
 

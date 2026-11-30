@@ -21,7 +21,7 @@ export const api = {
   credit: (beneficiaryId) => json(`/api/demo/credit/${beneficiaryId}`, post()),
   reset: () => json('/api/demo/reset', post()),
   understand: (text, lang) => json('/api/understand', post({ text, lang })),
-  startCall: (from, lang) => json('/api/call/start', post({ from, lang })),
+  startCall: (from, lang, person) => json('/api/call/start', post({ from, lang, person })),
   async tts(text, lang) {
     const res = await fetch('/api/tts', post({ text, lang }));
     if (!res.ok) throw new Error(`tts ${res.status}`);

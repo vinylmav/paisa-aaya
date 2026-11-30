@@ -46,7 +46,7 @@ Switch **📱 App / ☎️ Call** under the languages. Call mode is the helpline
 3. "Am I speaking with Selvi?" Press **1** yes, **2** no.
 4. You hear the answer, then: **1** hear again, **2** call me when it comes, **9** end.
 
-Unregistered numbers are asked to type a mobile or job card number and press **#**. With a Sarvam calling agent set up, **Ring a real phone** makes the same call to your actual phone.
+Unregistered numbers are asked to type a mobile or job card number and press **#**. With a Sarvam calling agent set up, **Ring a real phone** makes the same call to your actual phone. On a shared phone, you pick who it's for first, so the call only ever carries one person's details.
 
 ### Demo panel
 
