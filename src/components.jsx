@@ -154,7 +154,10 @@ export function DemoPanel({ config, lang, micStatus, voiceNote, onClose, onAsk, 
       <ul className="panel__status">
         <li>Voice: {config.sarvam ? 'Sarvam (key set)' : 'browser'}{voiceNote ? ` · ${voiceNote}` : ''}</li>
         <li>Mic: {micStatus}</li>
-        <li>Real callback call: {config.twilio ? `Twilio → ${config.callTo}` : 'off (in-app call screen)'}</li>
+        <li>
+          Real callback call:{' '}
+          {config.call ? `${{ sarvam: 'Sarvam calling agent', twilio: 'Twilio' }[config.call]} → ${config.callTo}` : 'off (in-app call screen)'}
+        </li>
       </ul>
       <div className="panel__row">
         <button type="button" onClick={onPlayDemo}>▶ Play demo</button>

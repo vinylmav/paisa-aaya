@@ -194,16 +194,17 @@ export default function App() {
 
   async function creditFromPanel(b) {
     const r = await api.credit(b.id);
-    const called = r.calls.filter((c) => c.sid);
+    const called = r.calls.filter((c) => c.id);
     const failed = r.calls.find((c) => c.error);
+    const via = { sarvam: 'Sarvam calling agent', twilio: 'Twilio' }[config.call] ?? 'Phone';
     if (called.length) {
       // A real phone is ringing; don't also ring on screen.
       called.forEach((c) => myCallbacks.current.delete(c.callbackId));
       setPanelOpen(false);
-      return `Real call placed to ${called[0].to}.`;
+      return `${via} is calling ${called[0].to}.`;
     }
     if (r.callbacks.length) setPanelOpen(false);
-    if (failed) return `Twilio call failed (${failed.error}); ringing on screen instead.`;
+    if (failed) return `${via} call failed (${failed.error}); ringing on screen instead.`;
     return r.callbacks.length ? 'Credited, callback ringing.' : 'Credited. (No callback was requested for this person.)';
   }
 

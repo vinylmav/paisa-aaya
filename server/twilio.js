@@ -15,11 +15,6 @@ const env = () => ({
 
 export const twilioEnabled = () => Object.values(env()).every(Boolean);
 
-export const maskedCallTo = () => {
-  const { to } = env();
-  return to ? `${to.slice(0, 3)}••••${to.slice(-4)}` : null;
-};
-
 const xml = (s) => String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
 
 export async function placeCall(text, lang) {
