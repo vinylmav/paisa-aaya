@@ -45,6 +45,10 @@ await page.getByRole('button', { name: /பணம் வந்ததா/ }).clic
 await waitSpoken(/மொபைல் எண்/);
 for (const d of '9876500002') await page.getByTestId('keypad').getByRole('button', { name: d, exact: true }).click();
 await page.getByTestId('keypad').getByRole('button', { name: 'சரி' }).click();
+await waitSpoken(/செல்வி அவர்களிடம் பேசுகிறேனா/);
+check(!(await page.getByTestId('answer-card').isVisible()), 'Tamil: asks "am I speaking with Selvi?" before any payment details');
+await shot('02a-ta-confirm');
+await page.getByRole('button', { name: 'ஆம், நான்தான்' }).click();
 await waitSpoken(/ஆதார் அட்டையும் பாஸ்புக்கும்/);
 check(await page.getByTestId('answer-card').getByText('₹1,960').isVisible(), 'Tamil failed payment: card shows ₹1,960 and the answer was spoken');
 await shot('02-ta-failed-aadhaar');
@@ -76,9 +80,29 @@ await page.getByTestId('demo-panel').locator('tr', { hasText: 'Lakshmi' }).getBy
 await page.getByTestId('incoming-call').waitFor({ timeout: 10000 });
 await shot('07-incoming-call');
 await page.getByRole('button', { name: /Answer/ }).click();
-await waitSpoken(/Good news! Your widow pension money of 1,200 rupees has come/);
-check(true, 'callback rings after "Mark credited" and speaks the good news');
+await waitSpoken(/news about a payment for Lakshmi\. Am I speaking with Lakshmi\?/);
+await page.getByRole('button', { name: "Yes, it's me" }).click();
+await waitSpoken(/Lakshmi, your widow pension money of 1,200 rupees has come/);
+check(true, 'callback rings once the watcher sees the credit, checks it is Lakshmi, then speaks the good news');
 await shot('08-callback-answered');
+
+// Call mode: a keypad-phone call in the browser.
+await page.getByRole('button', { name: 'தமிழ்' }).click();
+await page.getByTestId('mode-call').click();
+await page.getByTestId('calling-from').fill('9876500002');
+await shot('09-call-mode');
+await page.getByTestId('dial').click();
+await waitSpoken(/For English, press 3/);
+const key = (k) => page.getByTestId('call-screen').getByRole('button', { name: `key ${k}`, exact: true }).click();
+await key('1');
+await waitSpoken(/ஆம் என்றால் 1, இல்லை என்றால் 2/);
+await shot('10-call-confirm');
+await key('1');
+await waitSpoken(/மீண்டும் கேட்க 1/);
+await shot('11-call-details');
+await key('9');
+await page.getByTestId('call-screen').waitFor({ state: 'detached', timeout: 15000 });
+check(true, 'call mode: press 1 for Tamil, 1 to confirm Selvi, hears the reason and menu, 9 ends the call');
 
 console.log('\nSpoken:');
 for (const s of await spoken()) console.log(`  [${s.lang}/${s.engine}] ${s.text}`);
