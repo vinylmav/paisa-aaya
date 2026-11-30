@@ -5,7 +5,14 @@ import { matchIntent, normalize, INTENTS } from './intent.js';
 import { extractDigits, MIN_ID_DIGITS } from './numbers.js';
 import { fill, isRejected, latestPayment, renderKey, renderStatus, spokenDigits } from './render.js';
 
-export const initialState = () => ({ awaiting: null, pendingIntent: null, person: null, candidates: null, lastReply: null });
+export const initialState = () => ({
+  awaiting: null,
+  pendingIntent: null,
+  person: null,
+  candidates: null,
+  lastReply: null,
+  confirmReply: null,
+});
 
 function matchName(text, candidates) {
   const u = ` ${normalize(text)} `;
@@ -14,17 +21,24 @@ function matchName(text, candidates) {
   )?.id;
 }
 
+const CONFIRM_INTENTS = ['yes', 'no'];
+
 /**
  * input: { text } | { intent } | { digits } | { personId }
  * ctx:   { lang, phrases, answers, lookup(digits), registerCallback(person), classify?(text) }
- * returns { state, reply: { text, person?, choices?, callback?, key } }
+ * returns { state, reply: { text, person?, choices?, confirm?, callback?, key } }
  */
 export async function respond(state, input, ctx) {
   const { lang, phrases, answers } = ctx;
   let { intent, digits, personId } = input;
+  const confirming = state.awaiting === 'confirm';
 
   if (input.text != null) {
-    intent = matchIntent(input.text, phrases)?.intent;
+    // Yes/no only mean something right after "Am I speaking with …?".
+    const usable = confirming
+      ? phrases
+      : Object.fromEntries(Object.entries(phrases).filter(([k]) => !CONFIRM_INTENTS.includes(k)));
+    intent = matchIntent(input.text, usable)?.intent;
     const d = extractDigits(input.text);
     if (d.length >= MIN_ID_DIGITS) digits = d;
     if (state.awaiting === 'person' && !digits) personId = matchName(input.text, state.candidates);
@@ -34,11 +48,23 @@ export async function respond(state, input, ctx) {
       if (guess?.digits?.length >= MIN_ID_DIGITS) digits = guess.digits;
     }
   }
+  if (!confirming && CONFIRM_INTENTS.includes(intent)) intent = undefined;
 
   const finish = (person, reply) => ({
     state: { ...initialState(), person, lastReply: reply },
     reply,
   });
+
+  // Nothing about the payment is said until the person confirms who they are.
+  if (confirming && !digits) {
+    const person = state.candidates[0];
+    if (intent === 'yes') return finish(person, await answerFor(person, state.pendingIntent, '', ctx));
+    if (intent === 'no') {
+      const reply = { key: 'confirm_no', text: answers.confirm_no, ask: 'id' };
+      return { state: { ...initialState(), awaiting: 'id', pendingIntent: state.pendingIntent }, reply };
+    }
+    return { state, reply: state.confirmReply };
+  }
 
   if (intent === 'repeat') {
     if (state.lastReply) return { state, reply: { ...state.lastReply, repeated: true } };
@@ -68,7 +94,19 @@ export async function respond(state, input, ctx) {
       };
       return { state: { ...state, awaiting: 'person', pendingIntent: wanted, candidates: matches }, reply };
     }
-    return finish(matches[0], await answerFor(matches[0], wanted, heard, ctx));
+    // Picking a name on a shared phone identifies the person; a single match must be confirmed.
+    const person = matches[0];
+    const name = person.name[lang] ?? person.name.en;
+    const reply = {
+      key: 'confirm_person',
+      text: `${heard} ${fill(answers.confirm_person, { name })}`,
+      ask: 'confirm',
+      confirm: { id: person.id, name },
+    };
+    return {
+      state: { ...state, awaiting: 'confirm', pendingIntent: wanted, candidates: [person], confirmReply: reply },
+      reply,
+    };
   }
 
   if (intent) {
