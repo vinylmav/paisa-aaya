@@ -72,6 +72,31 @@ button { font: inherit; cursor: pointer; }
 .choices { display: grid; gap: 8px; }
 .choices__title { font-weight: 800; text-align: center; }
 .choices button { padding: 16px; font-size: 1.2rem; font-weight: 800; border-radius: 14px; border: 2px solid var(--green); background: #fff; color: var(--green-dark); }
+.choices .choices__no { border-color: var(--line); color: var(--muted); }
+
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 4px 0 0; background: var(--line); border-radius: 999px; padding: 3px; }
+.mode { border: 0; background: transparent; border-radius: 999px; padding: 9px 4px; font-weight: 800; color: var(--muted); }
+.mode--on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+
+.dial { display: flex; flex-direction: column; gap: 16px; align-items: stretch; padding-top: 8px; }
+.dial__hint { margin: 0; text-align: center; color: var(--muted); font-weight: 600; }
+.dial__from { display: grid; gap: 6px; font-weight: 700; color: var(--muted); }
+.dial__from input { width: 100%; font: inherit; font-size: 1.6rem; font-weight: 800; text-align: center; letter-spacing: 0.06em; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--ink); }
+.dial__call { align-self: center; width: min(62vw, 220px); aspect-ratio: 1; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #1fa463, var(--green-dark)); color: #fff; font-weight: 800; font-size: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 14px 40px rgba(15, 123, 69, 0.35); padding: 16px; }
+.dial__call span { font-size: 3.2rem; line-height: 1; }
+.dial__real { border: 2px solid var(--ink); background: #fff; border-radius: 14px; padding: 14px; font-weight: 800; font-size: 1.05rem; }
+.dial__real small { color: var(--muted); font-weight: 600; }
+
+.phone { position: fixed; inset: 0; z-index: 35; background: linear-gradient(180deg, #0b3b25, #061a10); color: #fff; display: flex; flex-direction: column; align-items: center; padding: 28px 20px calc(20px + env(safe-area-inset-bottom)); gap: 14px; }
+.phone__top { text-align: center; }
+.phone__name { font-size: 1.5rem; font-weight: 800; }
+.phone__timer { opacity: 0.75; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.phone__caption { flex: 1; max-width: 420px; margin: 0; display: flex; align-items: center; text-align: center; font-size: 1.05rem; line-height: 1.45; opacity: 0.92; overflow: auto; }
+.phone__digits { font-size: 1.8rem; font-weight: 800; letter-spacing: 0.1em; min-height: 2.2rem; font-variant-numeric: tabular-nums; }
+.phone__pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 26px; }
+.phone__pad button { width: 72px; height: 72px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 1.8rem; font-weight: 600; }
+.phone__pad button:active { background: rgba(255, 255, 255, 0.3); }
+.phone__end { margin-top: 8px; border: 0; border-radius: 999px; background: var(--red); color: #fff; font-weight: 800; font-size: 1.1rem; padding: 16px 34px; }
 
 .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .quick button { padding: 14px 10px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); font-weight: 700; font-size: 0.98rem; text-align: left; min-height: 56px; }

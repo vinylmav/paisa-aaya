@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { initialState, respond } from '../shared/engine.js';
-import { LANGS, renderKey } from '../shared/render.js';
+import { LANGS, fill } from '../shared/render.js';
 import { api } from './api.js';
 import { browserVoiceFor, canListen, listen, setSarvam, speak, stopSpeaking } from './speech.js';
 import { AnswerCard, DemoPanel, IncomingCall, Keypad, MicButton } from './components.jsx';
+import { CallMode } from './CallMode.jsx';
 
 const LANG_NAMES = { ta: 'தமிழ்', hi: 'हिंदी', en: 'English' };
 const LANG_LABEL_EN = { ta: 'Tamil', hi: 'Hindi', en: 'English' };
@@ -27,6 +28,7 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [ringing, setRinging] = useState(null);
   const [toast, setToast] = useState('');
+  const [mode, setMode] = useState('app');
 
   const convo = useRef(initialState());
   const listening = useRef(null);
@@ -52,9 +54,15 @@ export default function App() {
     localStorage.setItem('paisa-aaya.lang', lang);
     document.documentElement.lang = lang;
     if (!config || config.sarvam) return setVoiceNote('');
-    browserVoiceFor(lang).then((v) =>
-      setVoiceNote(v ? '' : `This browser has no ${LANG_LABEL_EN[lang]} voice, so answers are shown as text. Set SARVAM_API_KEY for ${LANG_LABEL_EN[lang]} audio.`),
-    );
+    setVoiceNote('');
+    let current = true;
+    browserVoiceFor(lang).then((v) => {
+      if (!current) return;
+      setVoiceNote(v ? '' : `This browser has no ${LANG_LABEL_EN[lang]} voice, so answers are shown as text. Set SARVAM_API_KEY for ${LANG_LABEL_EN[lang]} audio.`);
+    });
+    return () => {
+      current = false;
+    };
   }, [lang, config]);
 
   const addTurn = (who, text) => setTurns((t) => [...t.slice(-5), { who, text, id: Math.random() }]);
@@ -78,10 +86,7 @@ export default function App() {
       phrases: c.phrases,
       answers: c.answers,
       lookup: api.lookup,
-      registerCallback: async (person) => {
-        const cb = await api.addCallback(person.id, l);
-        myCallbacks.current.add(cb.id);
-      },
+      registerCallback: (person) => registerCallback(person, l),
       classify: cfg?.sarvam ? (text) => api.understand(text, l) : undefined,
     });
     convo.current = state;
@@ -147,6 +152,7 @@ export default function App() {
 
   async function playDemo() {
     setPanelOpen(false);
+    setMode('app');
     convo.current = initialState();
     setReply(null);
     setTurns([]);
@@ -155,34 +161,54 @@ export default function App() {
     await handle({ text: contents[l].phrases.check_payment[0] });
     await sleep(500);
     await handle({ text: `${mobile.slice(0, 5)} ${mobile.slice(5)}` });
+    await sleep(400);
+    await handle({ intent: 'yes' }, { shown: contents[l].ui.yes_me });
   }
 
-  // Poll for callbacks this screen asked for; the demo panel (or a real feed) flips them to ringing.
+  const registerCallback = async (person, l) => {
+    const cb = await api.addCallback(person.id, l);
+    myCallbacks.current.add(cb.id);
+  };
+
+  // Follow the callbacks this screen asked for. The server's watcher places a real call
+  // (status "called") or, with no phone set up, asks the app to ring ("ringing").
   useEffect(() => {
     const timer = setInterval(async () => {
       if (!myCallbacks.current.size || ringing) return;
-      const list = await api.callbacks().catch(() => []);
-      const due = list.find((c) => myCallbacks.current.has(c.id) && c.status === 'ringing');
+      const list = (await api.callbacks().catch(() => [])).filter((c) => myCallbacks.current.has(c.id));
+      for (const c of list.filter((x) => x.status === 'called')) {
+        myCallbacks.current.delete(c.id);
+        setToast(`Money arrived. Sarvam calling agent is ringing ${c.to}.`);
+      }
+      const due = list.find((c) => c.status === 'ringing');
       if (!due) return;
+      if (due.error) setToast(`Real call failed (${due.error}); ringing here instead.`);
       const people = await api.beneficiaries();
       setRinging({ callback: due, person: people.find((b) => b.id === due.beneficiaryId) });
     }, 1500);
     return () => clearInterval(timer);
   }, [ringing]);
 
+  // Same rule as a real call: ask for the person before saying anything about the money.
   async function answerCall() {
     const { callback, person } = ringing;
     setRinging(null);
+    setMode('app');
     myCallbacks.current.delete(callback.id);
     await api.callbackDone(callback.id);
     const l = callback.lang;
-    const text = renderKey('callback_call', person, l, contents[l].answers);
-    convo.current = { ...initialState(), person };
-    const r = { key: 'callback_call', person, text };
-    convo.current.lastReply = r;
+    if (l !== latest.current.lang) {
+      setLang(l);
+      latest.current.lang = l;
+    }
+    const name = person.name[l] ?? person.name.en;
+    const text = fill(contents[l].answers.callback_intro, { name });
+    const r = { key: 'confirm_person', text, ask: 'confirm', confirm: { id: person.id, name } };
+    convo.current = { ...initialState(), awaiting: 'confirm', pendingIntent: 'check_payment', candidates: [person], confirmReply: r };
     setReply(r);
     addTurn('app', text);
     await say(text);
+    if (latest.current.micStatus === 'ready') startListening();
   }
 
   async function declineCall() {
@@ -194,18 +220,9 @@ export default function App() {
 
   async function creditFromPanel(b) {
     const r = await api.credit(b.id);
-    const called = r.calls.filter((c) => c.id);
-    const failed = r.calls.find((c) => c.error);
-    const via = { sarvam: 'Sarvam calling agent', twilio: 'Twilio' }[config.call] ?? 'Phone';
-    if (called.length) {
-      // A real phone is ringing; don't also ring on screen.
-      called.forEach((c) => myCallbacks.current.delete(c.callbackId));
-      setPanelOpen(false);
-      return `${via} is calling ${called[0].to}.`;
-    }
-    if (r.callbacks.length) setPanelOpen(false);
-    if (failed) return `${via} call failed (${failed.error}); ringing on screen instead.`;
-    return r.callbacks.length ? 'Credited, callback ringing.' : 'Credited. (No callback was requested for this person.)';
+    if (!r.waiting) return 'Credited. (No callback was requested for this person.)';
+    setPanelOpen(false);
+    return 'Credited. Paisa Aaya will notice within a few seconds and call.';
   }
 
   if (!content || !config) {
@@ -241,9 +258,53 @@ export default function App() {
         ))}
       </nav>
 
+      <div className="modes" role="tablist" aria-label="Mode">
+        {[
+          ['app', `📱 ${ui.app_mode}`],
+          ['call', `☎️ ${ui.call_mode}`],
+        ].map(([m, label]) => (
+          <button
+            type="button"
+            role="tab"
+            key={m}
+            aria-selected={mode === m}
+            className={`mode ${mode === m ? 'mode--on' : ''}`}
+            data-testid={`mode-${m}`}
+            onClick={() => {
+              stopSpeaking();
+              listening.current?.stop();
+              setMode(m);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {mode === 'call' ? (
+        <main className="main">
+          <CallMode
+            config={config}
+            contents={contents}
+            lang={lang}
+            api={api}
+            registerCallback={registerCallback}
+            onToast={setToast}
+          />
+        </main>
+      ) : (
       <main className="main">
         <p className="tagline">{ui.tagline}</p>
         <MicButton phase={phase} label={phaseLabel} onPress={onMic} />
+
+        {reply?.ask === 'confirm' && (
+          <section className="choices" aria-label={reply.confirm?.name}>
+            <button type="button" onClick={() => handle({ intent: 'yes' }, { shown: ui.yes_me })}>✓ {ui.yes_me}</button>
+            <button type="button" className="choices__no" onClick={() => handle({ intent: 'no' }, { shown: ui.not_me })}>
+              ✕ {ui.not_me}
+            </button>
+          </section>
+        )}
 
         {reply?.choices && (
           <section className="choices" aria-label={ui.who_for}>
@@ -287,6 +348,7 @@ export default function App() {
           </ol>
         )}
       </main>
+      )}
 
       <footer className="foot">
         {!config.sarvam && <p className="note" data-testid="sarvam-note">Sarvam key not set, using browser voice</p>}
