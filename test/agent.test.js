@@ -54,15 +54,16 @@ test('Sarvam calls open with an identity check; details only go into the agent v
     assert.match(cb.app_config.app_overrides.initial_bot_message, /செல்வி பேசுகிறீர்களா\?$/);
     assert.doesNotMatch(cb.app_config.app_overrides.initial_bot_message, /1,960/);
     assert.match(cb.app_config.agent_variables.message, /1,960/);
+    assert.doesNotMatch(cb.app_config.agent_variables.message, /வணக்கம்|பைசா ஆயா/, 'details carry no second greeting');
     assert.equal(cb.user_config.user_phone_number, '+919999900000');
 
-    const one = helplineCall(store.lookup('9876500002'), 'en', answers('en'));
+    const one = helplineCall(selvi, 'en', answers('en'));
     assert.equal(one.opening, 'Hello, this is Paisa Aaya. Am I speaking with Selvi? Please say yes or no.');
-    assert.match(one.vars.message, /Aadhaar is not linked/);
+    assert.match(one.vars.message, /^Selvi, your MGNREGA wage .*Aadhaar is not linked/);
+    assert.equal(one.vars.name, 'Selvi');
 
-    const shared = helplineCall(store.lookup('9876500001'), 'en', answers('en'));
-    assert.match(shared.opening, /This number has 2 people: Murugan, Lakshmi/);
-    assert.match(shared.vars.people, /^Murugan: .*\nLakshmi: /);
+    const sent = Object.keys(buildOutboundBody(one).app_config.agent_variables).sort();
+    assert.deepEqual(sent, ['amount', 'bank', 'date', 'dates', 'language', 'last4', 'message', 'name', 'scheme']);
   } finally {
     for (const k of keys) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
   }

@@ -39,6 +39,7 @@ export function CallMode({ config, contents, lang, api, registerCallback, onToas
   const ui = contents[lang].ui;
   const [from, setFrom] = useState(config.demo[lang]);
   const [call, setCall] = useState(null); // { step, digits, caption, started }
+  const [choose, setChoose] = useState(null);
   const [now, setNow] = useState(Date.now());
   const ivr = useRef(null);
   const token = useRef(0);
@@ -94,12 +95,20 @@ export function CallMode({ config, contents, lang, api, registerCallback, onToas
     setCall(null);
   }
 
-  async function ringReal() {
+  async function ringReal(person) {
+    setChoose(null);
+    // A shared phone picks who first, so the real call only carries one person's details.
+    if (!person) {
+      const matches = await api.lookup(from).catch(() => []);
+      if (!matches.length) return onToast('That number is not in the sample data.');
+      if (matches.length > 1) return setChoose(matches.map((m) => ({ id: m.id, name: m.name[lang] ?? m.name.en })));
+      person = matches[0].id;
+    }
     try {
-      const r = await api.startCall(from, lang);
+      const r = await api.startCall(from, lang, person);
       onToast(`Sarvam calling agent is ringing ${r.to} (as ${r.name}).`);
     } catch (err) {
-      onToast(String(err.message).includes('404') ? 'That number is not in the sample data.' : `Call failed: ${err.message}`);
+      onToast(`Call failed: ${err.message}`);
     }
   }
 
@@ -139,9 +148,19 @@ export function CallMode({ config, contents, lang, api, registerCallback, onToas
         {ui.call_dial}
       </button>
       {config.call === 'sarvam' ? (
-        <button type="button" className="dial__real" onClick={ringReal}>
-          📱 {ui.call_real} <small>→ {config.callTo}</small>
-        </button>
+        <>
+          <button type="button" className="dial__real" onClick={() => ringReal()}>
+            📱 {ui.call_real} <small>→ {config.callTo}</small>
+          </button>
+          {choose && (
+            <section className="choices" aria-label={ui.who_for}>
+              <div className="choices__title">{ui.who_for}</div>
+              {choose.map((c) => (
+                <button type="button" key={c.id} onClick={() => ringReal(c.id)}>{c.name}</button>
+              ))}
+            </section>
+          )}
+        </>
       ) : (
         <p className="note">Real phone calls: set up a Sarvam calling agent (docs/SARVAM-AGENT.md).</p>
       )}
