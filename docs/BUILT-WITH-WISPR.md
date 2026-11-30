@@ -173,3 +173,15 @@ explain me the features of the current web app. what we have to develop, whats p
 
 Before it states the payment details, should Paisa Aaya confirm it's speaking to the right person?
 ```
+
+### 16 · 2026-11-30 09:28:43 UTC
+
+```text
+The agent is currently bound to four document skills (Word, PDF, slides, HTML) and web search — a phone call can't use any of them. Remove them?
+```
+
+### 17 · 2026-11-30 09:29:15 UTC
+
+```text
+this is the sarvam voice agent asking questions during setup
+```
