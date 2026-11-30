@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ivrKey, ivrStart } from '../shared/ivr.js';
 import { speak, stopSpeaking } from './speech.js';
+import { Icon } from './icons.jsx';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 const DTMF = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477], 7: [852, 1209], 8: [852, 1336], 9: [852, 1477], '*': [941, 1209], 0: [941, 1336], '#': [941, 1477] };
@@ -80,7 +81,7 @@ export function CallMode({ config, contents, lang, api, registerCallback, onToas
   async function press(key) {
     tone(key);
     if (!ivr.current || ivr.current.step === 'ended') return;
-    token.current++;
+    token.current += 1;
     stopSpeaking();
     const r = await ivrKey(ivr.current, key, ctx);
     ivr.current = r.state;
@@ -89,7 +90,7 @@ export function CallMode({ config, contents, lang, api, registerCallback, onToas
   }
 
   function hangUp() {
-    token.current++;
+    token.current += 1;
     stopSpeaking();
     ivr.current = null;
     setCall(null);
@@ -106,27 +107,42 @@ export function CallMode({ config, contents, lang, api, registerCallback, onToas
     }
     try {
       const r = await api.startCall(from, lang, person);
-      onToast(`Sarvam calling agent is ringing ${r.to} (as ${r.name}).`);
+      onToast(`Sarvam is ringing ${r.to} as ${r.name}.`);
     } catch (err) {
       onToast(`Call failed: ${err.message}`);
     }
+    return undefined;
   }
 
   if (call) {
     return (
       <div className="phone" role="dialog" aria-label={ui.call_mode} data-testid="call-screen">
         <div className="phone__top">
-          <div className="phone__name">₹ Paisa Aaya</div>
-          <div className="phone__timer">{mmss(now - call.started)}</div>
+          <span className="phone__mark">₹</span>
+          <div>
+            <p className="phone__name">Paisa Aaya</p>
+            <p className="phone__timer">{mmss(now - call.started)}</p>
+          </div>
         </div>
-        <p className="phone__caption" data-testid="call-caption">{call.caption}</p>
-        {call.step === 'enter_id' && <output className="phone__digits">{call.digits || ' '}</output>}
+        <p className="phone__caption" data-testid="call-caption">
+          {call.caption}
+        </p>
+        {call.step === 'enter_id' && (
+          <output className="phone__digits" data-testid="call-digits">
+            {call.digits || '·'}
+          </output>
+        )}
         <div className="phone__pad">
           {KEYS.map((k) => (
-            <button type="button" key={k} onClick={() => press(k)} aria-label={`key ${k}`}>{k}</button>
+            <button type="button" key={k} onClick={() => press(k)} aria-label={`key ${k}`}>
+              {k}
+            </button>
           ))}
         </div>
-        <button type="button" className="phone__end" onClick={hangUp} aria-label={ui.call_end}>📞 {ui.call_end}</button>
+        <button type="button" className="phone__end" onClick={hangUp} aria-label={ui.call_end}>
+          <Icon name="phoneDown" size={24} />
+          <span>{ui.call_end}</span>
+        </button>
       </div>
     );
   }
@@ -144,25 +160,27 @@ export function CallMode({ config, contents, lang, api, registerCallback, onToas
         />
       </label>
       <button type="button" className="dial__call" onClick={dial} data-testid="dial">
-        <span aria-hidden>📞</span>
-        {ui.call_dial}
+        <Icon name="phone" size={30} strokeWidth={2} />
+        <span>{ui.call_dial}</span>
       </button>
-      {config.call === 'sarvam' ? (
+      {config.call === 'sarvam' && (
         <>
           <button type="button" className="dial__real" onClick={() => ringReal()}>
-            📱 {ui.call_real} <small>→ {config.callTo}</small>
+            <Icon name="phoneDown" size={18} />
+            {ui.call_real}
+            <small>→ {config.callTo}</small>
           </button>
           {choose && (
-            <section className="choices" aria-label={ui.who_for}>
-              <div className="choices__title">{ui.who_for}</div>
+            <div className="actions actions--list">
+              <p className="actions__title">{ui.who_for}</p>
               {choose.map((c) => (
-                <button type="button" key={c.id} onClick={() => ringReal(c.id)}>{c.name}</button>
+                <button type="button" key={c.id} onClick={() => ringReal(c.id)}>
+                  {c.name}
+                </button>
               ))}
-            </section>
+            </div>
           )}
         </>
-      ) : (
-        <p className="note">Real phone calls: set up a Sarvam calling agent (docs/SARVAM-AGENT.md).</p>
       )}
     </section>
   );

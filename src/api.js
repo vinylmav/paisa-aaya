@@ -1,3 +1,6 @@
+import { lookupPeople } from '../shared/lookup.js';
+import { offlineBeneficiaries, offlineConfig, offlineContent } from './offline.js';
+
 async function json(url, init) {
   const res = await fetch(url, init);
   if (!res.ok) throw new Error(`${init?.method ?? 'GET'} ${url} → ${res.status}`);
@@ -10,13 +13,22 @@ const post = (body) => ({
   body: JSON.stringify(body ?? {}),
 });
 
+// Every read falls back to the copy bundled with the app, so a dead network
+// downgrades the helpline instead of breaking it.
 export const api = {
-  config: () => json('/api/config'),
-  content: (lang) => json(`/api/content/${lang}`),
-  lookup: (digits) => json(`/api/lookup?id=${encodeURIComponent(digits)}`).then((r) => r.matches),
-  beneficiaries: () => json('/api/beneficiaries').then((r) => r.beneficiaries),
+  config: () => json('/api/config').catch(() => offlineConfig),
+  content: (lang) => json(`/api/content/${lang}`).catch(() => offlineContent[lang]),
+  lookup: (digits) =>
+    json(`/api/lookup?id=${encodeURIComponent(digits)}`)
+      .then((r) => r.matches)
+      .catch(() => lookupPeople(offlineBeneficiaries, digits)),
+  beneficiaries: () => json('/api/beneficiaries').then((r) => r.beneficiaries).catch(() => offlineBeneficiaries),
+  summary: (id, lang) =>
+    json(`/api/summary/${encodeURIComponent(id)}?lang=${lang}`)
+      .then((r) => r.text)
+      .catch(() => null),
   addCallback: (beneficiaryId, lang) => json('/api/callbacks', post({ beneficiaryId, lang })),
-  callbacks: () => json('/api/callbacks').then((r) => r.callbacks),
+  callbacks: () => json('/api/callbacks').then((r) => r.callbacks).catch(() => []),
   callbackDone: (id) => json(`/api/callbacks/${id}/done`, post()),
   credit: (beneficiaryId) => json(`/api/demo/credit/${beneficiaryId}`, post()),
   reset: () => json('/api/demo/reset', post()),
