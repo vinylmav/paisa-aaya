@@ -33,5 +33,6 @@
   "scheme_nrega": "MGNREGA wage",
   "scheme_pension_old_age": "old-age pension",
   "scheme_pension_widow": "widow pension",
-  "scheme_pmkisan": "PM-KISAN instalment"
+  "scheme_pmkisan": "PM-KISAN instalment",
+  "summary_footer": "Paisa Aaya · sample data · not a government system"
 }

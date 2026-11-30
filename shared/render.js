@@ -37,17 +37,21 @@ export const spokenDigits = (s) => String(s).split('').join(' ');
 
 export const latestPayment = (b) => b.payments[0];
 
-export function paymentVars(b, lang, answers) {
-  const p = latestPayment(b);
-  // Wages are per work spell (day + month); pensions and PM-KISAN are per month.
+// Wages are per work spell (day + month); pensions and PM-KISAN are per month.
+export function formatPeriod(b, p, lang, answers) {
   const fmt = b.scheme === 'nrega' ? formatDay : formatMonth;
   const from = fmt(p.from, lang);
   const to = fmt(p.to, lang);
+  return from === to ? from : fill(answers.date_range, { from, to });
+}
+
+export function paymentVars(b, lang, answers, payment = latestPayment(b)) {
+  const p = payment;
   return {
     name: b.name[lang] ?? b.name.en,
     scheme: answers[`scheme_${b.scheme}`] ?? b.scheme,
     amount: formatAmount(p.amount),
-    dates: from === to ? from : fill(answers.date_range, { from, to }),
+    dates: formatPeriod(b, p, lang, answers),
     date: p.creditedOn ? formatDay(p.creditedOn, lang) : '',
     bank: b.bank[lang] ?? b.bank.en,
     last4: spokenDigits(b.last4),
