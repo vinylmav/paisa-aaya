@@ -1,0 +1,26 @@
+{
+  "ta": {
+    "greeting": "வணக்கம்! நான் பைசா ஆயா. பொத்தானைத் தொட்டு, 'என் பணம் வந்ததா?' என்று கேளுங்கள்.",
+    "ask_id": "உங்கள் மொபைல் எண் அல்லது வேலை அட்டை எண்ணைச் சொல்லுங்கள்.",
+    "confirm_person": "0 0 0 2 என்று முடியும் எண். செல்வி அவர்களிடம் பேசுகிறேனா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+    "rejected_aadhaar": "செல்வி, உங்கள் நூறு நாள் வேலை கூலி பணம் 1,960 ரூபாய் வரவில்லை. காரணம்: உங்கள் ஆதார், வங்கிக் கணக்குடன் இணைக்கப்படவில்லை. செய்ய வேண்டியது ஒன்றுதான்: ஆதார் அட்டையும் பாஸ்புக்கும் எடுத்துக்கொண்டு உங்கள் கனரா வங்கி கிளைக்குச் செல்லுங்கள். 'அரசுப் பணம் வர ஆதாரை இணைக்கவும்' என்று கேளுங்கள்.",
+    "didnt_understand": "மன்னிக்கவும், புரியவில்லை. 'பணம் வந்ததா?', 'ஏன் வரவில்லை?', அல்லது 'வந்ததும் கூப்பிடுங்க' என்று சொல்லுங்கள்.",
+    "callback_set": "சரி செல்வி. பணம் வந்தவுடன் உங்களை அழைப்பேன்."
+  },
+  "hi": {
+    "greeting": "नमस्ते! मैं पैसा आया हूँ। बटन दबाइए और पूछिए, 'मेरा पैसा आया क्या?'",
+    "ask_id": "अपना मोबाइल नंबर या जॉब कार्ड नंबर बोलिए।",
+    "confirm_person": "0 0 0 5 पर ख़त्म होने वाला नंबर। क्या आप सुनीता देवी जी हैं? हाँ या नहीं बोलिए।",
+    "rejected_account_frozen": "सुनीता देवी, आपकी वृद्धावस्था पेंशन के 400 रुपये नहीं आ पाए। वजह: आपका पंजाब नेशनल बैंक खाता बहुत दिनों से इस्तेमाल न होने से रोक दिया गया है। बस एक काम कीजिए: आधार कार्ड और पासबुक लेकर बैंक जाइए और KYC करवाइए।",
+    "didnt_understand": "माफ़ कीजिए, समझ नहीं आया। बोलिए: 'पैसा आया क्या?', 'क्यों नहीं आया?', या 'आए तो फ़ोन करना।'",
+    "callback_set": "ठीक है सुनीता देवी। पैसा आते ही हम आपको फ़ोन करेंगे।"
+  },
+  "en": {
+    "greeting": "Hello! I am Paisa Aaya. Tap the button and ask, 'Has my money come?'",
+    "ask_id": "Please say your mobile number or job card number.",
+    "confirm_person": "Number ending 0 0 0 2. Am I speaking with Selvi? Please say yes or no.",
+    "rejected_aadhaar": "Selvi, your MGNREGA wage money of 1,960 rupees did not come. The reason: your Aadhaar is not linked to your bank account. Just one thing to do: take your Aadhaar card and passbook to your Canara Bank branch, and ask them to link Aadhaar for government payments.",
+    "didnt_understand": "Sorry, I did not catch that. You can say: 'Has my money come?', 'Why is it stuck?', or 'Call me when it comes.'",
+    "callback_set": "Okay Selvi. I will call you as soon as the money comes."
+  }
+}
