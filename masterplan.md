@@ -46,7 +46,7 @@ Common traits: they speak a regional language comfortably, they may not read wel
 3. **Shared family phone.** If one number covers several people, it asks "Is this for Murugan or Lakshmi?"
 4. **Spoken answer plus a picture answer.** A big ₹ amount, a green tick, amber clock or red cross, and a picture of the next step (🪪 Aadhaar + 📘 passbook → 🏦 bank).
 5. **Failure explained.** Each rejection reason maps to one plain-language cause and one action.
-6. **"Call me when it comes."** It registers a callback. When the payment is credited, the phone rings and speaks the good news (a real call via Twilio if configured, otherwise an in-app incoming call screen).
+6. **"Call me when it comes."** It registers a callback. When the payment is credited, the phone rings and speaks the good news (a real call from a Sarvam calling agent if configured, otherwise an in-app incoming call screen).
 7. **Works without a microphone.** Tap buttons for each question, a number keypad, and a Play demo mode. Answers are still spoken.
 8. **Hidden demo panel** (tap the logo 5 times). Lists sample people, "mark credited" to fire a callback, and resets data.
 
@@ -64,7 +64,8 @@ Common traits: they speak a regional language comfortably, they may not read wel
 | Speech-to-text | Sarvam Saaras (optional key) → browser Web Speech API fallback | Sarvam is built for Indian languages and accents; Web Speech keeps it keyless | Sarvam on the phone line |
 | Text-to-speech | Sarvam Bulbul (optional key) → browser speechSynthesis fallback | Sarvam sounds natural in Tamil and Hindi; fallback keeps it keyless | Sarvam |
 | Understanding | Phrase lists in data files; Sarvam LLM only when no phrase matches (intent only, never facts) | Keyless and predictable, smarter with a key | Same |
-| Phone callback | Twilio `<Say>` with Google ta-IN / hi-IN voices (optional) | Sarvam's agent platform has no documented "call this one number now" API, so Twilio is the quickest real call for a demo | Sarvam Voice Agents with an Indian number |
+| Phone callback | Sarvam Voice Agents instant outbound call (optional), opening with our data-built sentence; Twilio as a fallback | Sarvam already runs calling agents on Indian numbers in Tamil and Hindi; we only supply the facts and the moment to call | Same, plus outbound campaigns for batches |
+| Phone line | Sarvam inbound agent + our `/api/agent/*` tools (optional, needs a public URL) | Caller ID identifies the person; the agent reads our answer verbatim | Same, on real data |
 | Data | JSON sample records, in-memory | No database needed for a demo | Postgres + official data feed |
 | Packaging | Single Docker image, `docker compose up --build` | Hackathon rule | Same image |
 
@@ -123,7 +124,7 @@ Many beneficiaries can share one mobile number (a family phone).
 |---|---|---|
 | **0 · Hackathon (24h)** | Web demo, 3 languages, sample data, callback, Docker | Judge flow works from a fresh clone with no keys |
 | **1 · Pilot (1–3 months)** | Partner NGO or state helpline; staff look up the official portal and Paisa Aaya handles the voice side; Sarvam ASR/TTS server-side | 500 real queries in one block, measured saved trips |
-| **2 · Phone line** | Sarvam Voice Agents (Samvaad): an inbound agent on an Indian number (Sarvam rents these via Vobiz) that uses the same lookup API as a tool; outbound campaigns for "call me when it comes"; caller-ID identification; missed-call-to-callback | Works on a basic phone end to end |
+| **2 · Phone line** | Go live with the Sarvam inbound agent already wired to our tools (see `docs/SARVAM-AGENT.md`): an Indian number, caller-ID identification, outbound campaigns when a whole batch is credited, missed-call-to-callback | Works on a basic phone end to end |
 | **3 · Official data** | Data-sharing MoU (MoRD / state / NIC) for payment status feeds | Live status with no manual lookups |
 | **4 · Scale** | More states, languages and schemes; WhatsApp voice notes | Multi-state |
 

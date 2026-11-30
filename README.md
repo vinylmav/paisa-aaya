@@ -48,7 +48,7 @@ The mic needs Chrome/Edge on `localhost` or HTTPS. If speech recognition is unav
 Copy `.env.example` to `.env` and fill in any of these, then `docker compose up --build` again:
 
 - `SARVAM_API_KEY`: uses [Sarvam](https://www.sarvam.ai) for natural Tamil/Hindi speech (Bulbul TTS), speech recognition (Saaras STT) and understanding unusual phrasing (sarvam-105b, intent only; it never supplies facts). All calls go through the server, so the key never reaches the browser. Without it the app uses the browser's voice and shows "Sarvam key not set, using browser voice". Desktop Chrome often has **no Tamil voice**, so set this key for a Tamil demo.
-- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `DEMO_CALL_TO`: "Call me when it comes" places a **real phone call** to `DEMO_CALL_TO` (and only that number) in the chosen language. Without them, the in-app incoming-call screen is used.
+- **Real phone call from a Sarvam calling agent**: set the `SARVAM_AGENT_*` values and `DEMO_CALL_TO`. "Call me when it comes" then rings `DEMO_CALL_TO` (and only that number), and the agent opens with our data-built sentence in the chosen language. Step-by-step setup, plus how to turn this into a basic-phone helpline with a Sarvam inbound agent, is in [docs/SARVAM-AGENT.md](docs/SARVAM-AGENT.md). Twilio (`TWILIO_*`) works as a fallback caller. With neither, the in-app incoming-call screen is used.
 
 ## Built by voice with Wispr Flow
 
@@ -68,7 +68,8 @@ Browser (React)                                Server (Express, :3000)
  tap buttons, keypad ───────────┼─► conversation /api/lookup         sample beneficiaries (in memory)
                                 │   (shared/)    /api/callbacks      "call me when it comes"
  answer card + speech ◄─────────┘               /api/tts, /api/stt, /api/understand → Sarvam (optional)
-                                                 /api/demo/*         mark credited → Twilio call (optional)
+                                                 /api/demo/*         mark credited → Sarvam agent call (optional)
+                                                 /api/agent/*        tools for a Sarvam phone-line agent
 ```
 
 - **Natural first, guided where it matters.** Any phrasing is matched against the phrase lists. The app reads back the last 4 digits it heard, asks "who?" on a shared phone, and every amount, date and reason comes from the record, never from an AI.
