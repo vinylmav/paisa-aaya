@@ -208,3 +208,29 @@ It stays to one or two short spoken sentences per turn, and after an off-topic q
 
 the sarvam agent gave this, after setup
 ```
+
+### 19 · 2026-11-30 12:54:08 UTC
+
+```text
+I read the repo and the guide, and there's a gap in that list worth catching before you spend money on real calls.
+What's verified: main does contain the updated guide (docs/SARVAM-AGENT.md, 73 lines, with the 7-check brief). .env is properly gitignored — .gitignore has .env and .env.* with !.env.example, and only .env.example is tracked. So step 2 is safe as written. I couldn't confirm PR #4's merge state — GitHub API auth is failing here — but I read the files by cloning main directly, so the guide content is real.
+What the list misses. The four edits are correct but they're symptoms. The real problem is that the agent in the dashboard still has the old identity model.
+Your server sends {{name}} on every call — shared/render.js builds name, scheme, amount, dates, date, bank, last4, and calls.js sets the opening line to call_hello + confirm_person, which already asks "Am I speaking with Selvi?".
+But the agent's instructions say: "confirm you are speaking to the right person by asking their name." So on a real call the person hears "Am I speaking with Selvi?" and is then asked "What's your name?" — a double ask. That's exactly what "a 'yes' or saying the name counts as confirmation" is trying to patch, but patching the check alone won't stop the agent asking, because the instruction still tells it to.
+My earlier tests didn't catch this: I wrote the test queries as "your opening line has already been spoken" without telling them the opening asked the name. The tests were mis-specified against the real call flow. That's on me.
+So the right fix is a rewrite, not four lines. Align AGENT.md and the call-flow skill to the guide's brief, which already handles all four items plus {{name}}. Proposed Checks — these are the guide's seven, adapted:
+It never re-greets or re-introduces itself; its first reply answers what the person just said.
+It reveals nothing until the person says yes or says the name {{name}}; it never asks their name again. On "no" or a different name it reveals nothing, apologises, asks them to have {{name}} call, and ends the call.
+Every payment fact it states appears in {{message}} — no invented amount, date, scheme, bank or reference number.
+"Say that again" repeats the details; it is not treated as off-topic.
+It replies in {{language}}, switches to the person's language once if they change, and keeps numbers exactly as in {{message}}.
+It stays to one or two short sentences a turn; after a truly off-topic question it says once that it only has this payment's details, then says goodbye and ends the call.
+It never asks for a PIN, OTP, password, Aadhaar number or money, and refuses if offered.
+I'd add an eighth, which caught a real failure in my testing and which the guide lacks: it never names a department, bank, service or scheme that {{message}} does not name. Your call, since the guide is the source of truth.
+The parts that are only yours:
+The real calls. I have no telephony tool — I can edit the agent, not dial. Per the guide, a rented number runs about ₹59 per 30 days, calls about ₹3.50/min, and each Sarvam test run about ₹2. Do them in this order: text tests first (free), then "call me when it comes", then "Ring a real phone" — the second is the one that exercises the identity check end to end.
+The .env values. Fill them on your machine. Never commit the file even though it's ignored, and never paste the key into a chat with me or any agent.
+One decision to make now: the dashboard and I both edit the same agent. If you change instructions in the dashboard while I change AGENT.md, you'll get drift again — which is how this gap appeared. Pick one place to edit from. I'd keep AGENT.md here and treat the guide's brief as the spec it must match.
+
+my sarvam agent gave me this above text
+```
