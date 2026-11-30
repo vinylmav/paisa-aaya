@@ -61,9 +61,10 @@ Common traits: they speak a regional language comfortably, they may not read wel
 |---|---|---|---|
 | Frontend | React (Vite), mobile-first web | Fast to build, runs on any phone browser | PWA, then IVR |
 | Server | Node 20 + Express, one container | Hackathon rule; tiny API | Same, behind a load balancer |
-| Speech-to-text | Browser Web Speech API (ta-IN, hi-IN, en-IN) | No key, decent Indian-language support in Chrome | Sarvam / Bhashini ASR on the server for phone audio |
-| Text-to-speech | Sarvam Bulbul (optional key) → browser speechSynthesis fallback | Sarvam sounds natural in Tamil and Hindi; fallback keeps it keyless | Sarvam or Bhashini |
-| Phone callback | Twilio `<Say>` with Google ta-IN / hi-IN voices (optional) | Quickest real call for a demo | Indian telephony (Exotel / Knowlarity) with an Indian number |
+| Speech-to-text | Sarvam Saaras (optional key) → browser Web Speech API fallback | Sarvam is built for Indian languages and accents; Web Speech keeps it keyless | Sarvam on the phone line |
+| Text-to-speech | Sarvam Bulbul (optional key) → browser speechSynthesis fallback | Sarvam sounds natural in Tamil and Hindi; fallback keeps it keyless | Sarvam |
+| Understanding | Phrase lists in data files; Sarvam LLM only when no phrase matches (intent only, never facts) | Keyless and predictable, smarter with a key | Same |
+| Phone callback | Twilio `<Say>` with Google ta-IN / hi-IN voices (optional) | Sarvam's agent platform has no documented "call this one number now" API, so Twilio is the quickest real call for a demo | Sarvam Voice Agents with an Indian number |
 | Data | JSON sample records, in-memory | No database needed for a demo | Postgres + official data feed |
 | Packaging | Single Docker image, `docker compose up --build` | Hackathon rule | Same image |
 
@@ -122,7 +123,7 @@ Many beneficiaries can share one mobile number (a family phone).
 |---|---|---|
 | **0 · Hackathon (24h)** | Web demo, 3 languages, sample data, callback, Docker | Judge flow works from a fresh clone with no keys |
 | **1 · Pilot (1–3 months)** | Partner NGO or state helpline; staff look up the official portal and Paisa Aaya handles the voice side; Sarvam ASR/TTS server-side | 500 real queries in one block, measured saved trips |
-| **2 · Phone line** | IVR number (Exotel), caller-ID identification, missed-call-to-callback | Works on a basic phone end to end |
+| **2 · Phone line** | Sarvam Voice Agents (Samvaad): an inbound agent on an Indian number (Sarvam rents these via Vobiz) that uses the same lookup API as a tool; outbound campaigns for "call me when it comes"; caller-ID identification; missed-call-to-callback | Works on a basic phone end to end |
 | **3 · Official data** | Data-sharing MoU (MoRD / state / NIC) for payment status feeds | Live status with no manual lookups |
 | **4 · Scale** | More states, languages and schemes; WhatsApp voice notes | Multi-state |
 
