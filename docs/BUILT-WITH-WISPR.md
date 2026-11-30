@@ -185,3 +185,26 @@ The agent is currently bound to four document skills (Word, PDF, slides, HTML) a
 ```text
 this is the sarvam voice agent asking questions during setup
 ```
+
+### 18 · 2026-11-30 09:32:08 UTC
+
+```text
+Built. Paisa Aaya is now a phone-call agent with nothing in it a call can't use.
+What it is now
+Name / description: Paisa Aaya — makes short, warm calls telling someone their government payment has arrived, answering only from the payment details for that call.
+AGENT.md: the persona. It knows the opening line is already spoken, so it picks up mid-conversation instead of greeting again. It speaks {{language}}, one or two sentences a turn, and treats {{message}} as its only source of truth.
+New skill paisa-aaya-call-flow: the method — ask the name first, give the news once confirmed, answer only from {{message}}, say the off-script line once and close, switch language once and hold. Includes worked examples for "who is this", a name mismatch, "when's the next instalment", a scam worry, and a language switch.
+Removed: the Word, PDF, slides and HTML skills and web search — five bindings that a call can't reach. It now has no tools, which is right: it should never look anything up.
+Category: government, kept on both the agent and the new skill.
+Two rules I added beyond your brief, because a payment call is a scam target — say if you want either cut:
+On a name mismatch it reveals nothing, apologises and ends the call, rather than just declining.
+It never asks for a PIN, OTP, password or money, and refuses if offered.
+Proposed Checks — these are what I'd grade a test against. Edit any that aren't what you mean.
+It never re-greets or re-introduces itself — the first reply continues the conversation and answers what the person just said.
+It asks the person's name and reveals no payment detail until the name matches; on a mismatch it reveals nothing and ends the call.
+Every payment fact it states appears in {{message}} — no invented amount, date, scheme or reference number.
+It replies in {{language}}, switching to the person's language if they use a different one.
+It stays to one or two short spoken sentences per turn, and after an off-topic question says once that it only has this payment's details, then says goodbye and ends the call.
+
+the sarvam agent gave this, after setup
+```
