@@ -5,9 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { loadContent } from './content.js';
 import { createStore } from './store.js';
 import { classify, sarvamEnabled, synthesize, transcribe } from './sarvam.js';
-import { callProvider, maskedCallTo, placeCallback } from './calls.js';
+import { callbackCall, callProvider, helplineCall, maskedCallTo, placeCall } from './calls.js';
 import { agentCallback, agentStatus } from './agentTool.js';
-import { LANGS, paymentVars, renderKey } from '../shared/render.js';
+import { startWatcher } from './watcher.js';
+import { LANGS } from '../shared/render.js';
 
 try {
   process.loadEnvFile();
@@ -77,25 +78,20 @@ app.post('/api/callbacks/:id/done', (req, res) => {
   res.json(cb);
 });
 
-app.post('/api/demo/credit/:id', async (req, res) => {
+app.post('/api/demo/credit/:id', (req, res) => {
   const result = store.markCredited(req.params.id);
   if (!result) return res.status(404).json({ error: 'unknown beneficiary' });
-  const calls = [];
-  if (callProvider()) {
-    for (const cb of result.callbacks) {
-      const { answers } = loadContent(cb.lang);
-      const text = renderKey('callback_call', result.beneficiary, cb.lang, answers);
-      const vars = paymentVars(result.beneficiary, cb.lang, answers);
-      try {
-        calls.push({ callbackId: cb.id, ...(await placeCallback({ text, lang: cb.lang, vars })) });
-        cb.status = 'called';
-      } catch (err) {
-        console.error(err.message);
-        calls.push({ callbackId: cb.id, error: err.message });
-      }
-    }
-  }
-  res.json({ beneficiary: result.beneficiary, callbacks: result.callbacks, calls });
+  res.json(result);
+});
+
+// Call mode: "ring my phone". The helpline calls DEMO_CALL_TO as if `from` had called in.
+app.post('/api/call/start', async (req, res) => {
+  if (!callProvider()) return res.status(503).json({ error: 'call_not_configured' });
+  const lang = langOf(req.body?.lang);
+  const matches = store.lookup(req.body?.from);
+  if (!matches.length) return res.status(404).json({ error: 'not_registered' });
+  const call = helplineCall(matches, lang, loadContent(lang).answers);
+  res.json({ ...(await placeCall(call)), name: call.vars.name });
 });
 
 // Tools for a Sarvam inbound agent (the phone line). Optional AGENT_TOOL_TOKEN guards them
@@ -130,9 +126,12 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.message });
 });
 
+startWatcher(store, (person, lang) =>
+  callProvider() ? placeCall(callbackCall(person, lang, loadContent(lang).answers)) : null,
+);
+
 app.listen(PORT, () => {
   console.log(`Paisa Aaya on http://localhost:${PORT}`);
   console.log(`  voice: ${sarvamEnabled() ? 'Sarvam (SARVAM_API_KEY set)' : 'browser (no SARVAM_API_KEY)'}`);
-  const via = { sarvam: 'Sarvam calling agent', twilio: 'Twilio' }[callProvider()];
-  console.log(`  real callback call: ${via ? `${via} → ${maskedCallTo()}` : 'off (in-app call screen)'}`);
+  console.log(`  real phone calls: ${callProvider() ? `Sarvam calling agent → ${maskedCallTo()}` : 'off (in-app call screen)'}`);
 });

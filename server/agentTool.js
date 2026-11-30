@@ -31,11 +31,14 @@ export function agentStatus(store, loadAnswers, { phone, lang, name }) {
     };
   }
   const p = latestPayment(person);
+  const vars = paymentVars(person, l, answers);
   return {
     found: true,
     person_id: person.id,
     status: p.status,
-    ...paymentVars(person, l, answers),
+    ...vars,
+    // Ask this first; read `say` only after the caller confirms.
+    confirm: fill(answers.confirm_person, vars),
     say: renderStatus(person, l, answers),
   };
 }

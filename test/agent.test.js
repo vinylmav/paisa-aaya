@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentCallback, agentStatus } from '../server/agentTool.js';
 import { buildOutboundBody, sarvamAgentEnabled } from '../server/sarvamAgent.js';
-import { callProvider } from '../server/calls.js';
+import { callbackCall, callProvider, helplineCall } from '../server/calls.js';
 import { loadContent } from '../server/content.js';
 import { createStore } from '../server/store.js';
 
@@ -14,6 +14,7 @@ test('phone-line tool answers from data for the caller number', () => {
   assert.equal(r.status, 'rejected_aadhaar');
   assert.match(r.say, /ஆதார் அட்டையும் பாஸ்புக்கும்/);
   assert.equal(r.amount, '1,960');
+  assert.equal(r.confirm, 'செல்வி அவர்களிடம் பேசுகிறேனா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.');
 
   assert.equal(agentStatus(store, answers, { phone: '1111111111', lang: 'en' }).found, false);
 });
@@ -34,7 +35,7 @@ test('phone-line callback registers a waiting callback', () => {
   assert.deepEqual(store.callbacks().map((c) => [c.beneficiaryId, c.lang, c.status]), [['b4', 'hi', 'waiting']]);
 });
 
-test('Sarvam outbound call opens with our data-built sentence in the right language', () => {
+test('Sarvam calls open with an identity check; details only go into the agent variables', () => {
   const keys = ['SARVAM_AGENT_API_KEY', 'SARVAM_ORG_ID', 'SARVAM_WORKSPACE_ID', 'SARVAM_AGENT_APP_ID', 'SARVAM_AGENT_APP_VERSION', 'SARVAM_CONNECTION_ID', 'SARVAM_AGENT_PHONE', 'DEMO_CALL_TO'];
   const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
   try {
@@ -44,12 +45,24 @@ test('Sarvam outbound call opens with our data-built sentence in the right langu
 
     Object.assign(process.env, Object.fromEntries(keys.map((k) => [k, 'x'])), { SARVAM_AGENT_APP_VERSION: '3', DEMO_CALL_TO: '+919999900000' });
     assert.equal(callProvider(), 'sarvam');
-    const body = buildOutboundBody({ text: 'வணக்கம் செல்வி', lang: 'ta', vars: { name: 'செல்வி' } });
-    assert.equal(body.app_config.app_version, 3);
-    assert.equal(body.app_config.app_overrides.initial_bot_message, 'வணக்கம் செல்வி');
-    assert.equal(body.app_config.app_overrides.initial_language_name, 'Tamil');
-    assert.equal(body.app_config.agent_variables.name, 'செல்வி');
-    assert.equal(body.user_config.user_phone_number, '+919999900000');
+    const store = createStore();
+    const selvi = store.byId('b3');
+
+    const cb = buildOutboundBody(callbackCall(selvi, 'ta', answers('ta')));
+    assert.equal(cb.app_config.app_version, 3);
+    assert.equal(cb.app_config.app_overrides.initial_language_name, 'Tamil');
+    assert.match(cb.app_config.app_overrides.initial_bot_message, /செல்வி பேசுகிறீர்களா\?$/);
+    assert.doesNotMatch(cb.app_config.app_overrides.initial_bot_message, /1,960/);
+    assert.match(cb.app_config.agent_variables.message, /1,960/);
+    assert.equal(cb.user_config.user_phone_number, '+919999900000');
+
+    const one = helplineCall(store.lookup('9876500002'), 'en', answers('en'));
+    assert.equal(one.opening, 'Hello, this is Paisa Aaya. Am I speaking with Selvi? Please say yes or no.');
+    assert.match(one.vars.message, /Aadhaar is not linked/);
+
+    const shared = helplineCall(store.lookup('9876500001'), 'en', answers('en'));
+    assert.match(shared.opening, /This number has 2 people: Murugan, Lakshmi/);
+    assert.match(shared.vars.people, /^Murugan: .*\nLakshmi: /);
   } finally {
     for (const k of keys) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
   }
