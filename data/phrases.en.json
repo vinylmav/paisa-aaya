@@ -32,6 +32,8 @@
     "notify me",
     "phone me"
   ],
+  "yes": ["yes", "yeah", "yes it is me", "speaking", "that is me", "correct", "haan"],
+  "no": ["no", "nope", "not me", "wrong person"],
   "repeat": [
     "say again",
     "say that again",
