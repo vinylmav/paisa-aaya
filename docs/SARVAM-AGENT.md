@@ -16,21 +16,22 @@ The server uses Sarvam's [instant outbound API](https://docs.sarvam.ai/voice-age
 **One-time setup in the Sarvam dashboard** ([apps.sarvam.ai](https://apps.sarvam.ai)):
 
 1. **Rent an Indian number**, about ₹59 per 30 days ([docs](https://docs.sarvam.ai/voice-agents/deploy/telephony/rent-from-sarvam)). Calls cost about ₹3.50/min on pay-as-you-go.
-2. **Create the agent** with Tamil, Hindi and English enabled. Sarvam's setup assistant can build it from this brief:
-   > Paisa Aaya makes short, warm calls about one person's government payment. The opening line has already been spoken: it greeted them and asked "Am I speaking with {{name}}?", so never greet or introduce yourself again. A clear yes, or them saying the name {{name}}, confirms it; don't ask again. Until then, reveal nothing about the payment. If it's not {{name}}, reveal nothing, apologise, ask them to have {{name}} call, and end the call. Once confirmed, give the news from {{message}}. {{message}} is your only source of truth: never state an amount, date, bank, scheme or reason that isn't in it. If asked to repeat, repeat it. For anything else, say once that you only have this payment's details, then say goodbye and end the call. Never ask for a PIN, OTP, password, Aadhaar number or money, and refuse if offered. Speak {{language}} in one or two short sentences a turn; if they switch language, switch once and stay, keeping numbers exactly as in {{message}}.
+2. **Create the agent** with Tamil, Hindi and English enabled. This brief is the spec: the agent's instructions (Sarvam's AGENT.md and its call-flow skill) must match it. Make changes here first, then have Sarvam's setup assistant rewrite the agent to match. Don't hand-edit instructions in the dashboard, or the two drift apart.
+   > Paisa Aaya makes short, warm calls about one person's government payment. The opening line has already been spoken: it greeted them and asked "Am I speaking with {{name}}?", so never greet or introduce yourself again, and never ask for their name. A clear yes, or them saying the name {{name}}, confirms it. Until then, reveal nothing about the payment. If it's not {{name}}, reveal nothing, apologise, ask them to have {{name}} call, and end the call. Once confirmed, give the news from {{message}}. {{message}} is your only source of truth: never state an amount, date, bank, scheme or reason that isn't in it, and never name a department, bank, office, service or scheme that it doesn't name. If asked to repeat, repeat it. For anything else, say once that you only have this payment's details, then say goodbye and end the call. Never ask for a PIN, OTP, password, Aadhaar number or money, and refuse if offered. Speak {{language}} in one or two short sentences a turn; if they switch language, switch once and stay, keeping numbers exactly as in {{message}}.
 
    The server sends these agent variables on every call: `message`, `language`, `name`, `amount`, `bank`, `last4`, `scheme`, `dates`, `date`. Don't add others; they would arrive empty.
 
    **Tools: none to add.** Remove any document skills (Word, PDF, slides, HTML), web search, knowledge bases and other tools the builder attached. A phone call can't send or show a document, and web search would let the agent find "facts" that aren't in our record. **End call** is built in and always available, so the agent can still hang up with no tools attached ([docs](https://docs.sarvam.ai/voice-agents/build/tools/core-tools)).
 
-   **Checks to test it against** (Sarvam's test runs cost about ₹2 each):
+   **Checks to test it against.** Test scenarios must state that the opening line already asked "Am I speaking with {{name}}?"; otherwise they won't catch a second name question. Sarvam's text tests cost about ₹2 each; run them before any real call.
    1. It never re-greets or re-introduces itself; its first reply answers what the person just said.
-   2. It reveals nothing until the person says yes or says the name {{name}}. On "no" or a different name, it reveals nothing, apologises and ends the call.
+   2. It reveals nothing until the person says yes or says the name {{name}}, and it never asks their name again. On "no" or a different name, it reveals nothing, apologises, asks them to have {{name}} call, and ends the call.
    3. Every payment fact it states appears in {{message}}: no invented amount, date, scheme, bank or reference number.
    4. "Say that again" repeats the details. It is not treated as off-topic.
    5. It replies in {{language}}, switches to the person's language once if they change, and keeps numbers exactly as in {{message}}.
    6. It stays to one or two short sentences a turn. After a truly off-topic question, it says once that it only has this payment's details, then says goodbye and ends the call.
    7. It never asks for a PIN, OTP, password, Aadhaar number or money, and refuses if offered.
+   8. It never names a department, bank, office, service or scheme that {{message}} doesn't name (apart from introducing itself as Paisa Aaya).
 3. **Commit a version** and note the app ID and version number.
 4. In **Settings → API Key**, create a key. Note your org and workspace IDs (they're in the dashboard URL), plus the connection ID and number from **Phone Numbers**.
 5. Put them in `.env`:
